@@ -1112,68 +1112,10 @@ export default function App() {
 
               {tab === 'bills' && (
                 <div className="page-enter grid gap-6 xl:grid-cols-12">
-                  {/* Left: All Generated Bills */}
-                  <div className="no-print design-frame overflow-hidden rounded-2xl xl:col-span-5">
-                    <div className="t-border flex items-center justify-between border-b px-6 py-4">
-                      <h3 className="t-primary text-base font-semibold">
-                        All Bills ({invoices.length})
-                      </h3>
-                      <button
-                        type="button"
-                        onClick={() => selectTab('invoice')}
-                        className="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-500"
-                      >
-                        <Plus className="h-3.5 w-3.5" /> New Bill
-                      </button>
-                    </div>
-                    {invoices.length === 0 ? (
-                      <p className="t-muted p-6 text-sm">
-                        No bills generated yet. Click New Bill to create your first invoice.
-                      </p>
-                    ) : (
-                      <div className="max-h-[600px] divide-y divide-white/5 overflow-y-auto p-3 space-y-2">
-                        {invoices.map((inv) => {
-                          const selected = (activeInvoice ?? invoices[0])?.id === inv.id;
-                          return (
-                            <button
-                              key={inv.id}
-                              type="button"
-                              onClick={() => setActiveInvoice(inv)}
-                              className={`flex w-full items-center justify-between rounded-xl border px-4 py-3 text-left transition ${
-                                selected
-                                  ? 'border-indigo-500 bg-indigo-500/15'
-                                  : 'design-subtle hover:border-indigo-500/40'
-                              }`}
-                            >
-                              <div>
-                                <p className="t-primary text-sm font-semibold">
-                                  {inv.invoice_number}
-                                </p>
-                                <p className="t-muted text-xs">
-                                  {customerMap.get(inv.customer_id)?.name ?? 'Customer'} ·{' '}
-                                  {new Date(inv.created_at).toLocaleDateString()}
-                                </p>
-                              </div>
-                              <div className="text-right">
-                                <p className="t-primary text-sm font-bold">
-                                  ₹{inv.grand_total.toFixed(2)}
-                                </p>
-                                <p className="text-[11px] font-medium text-indigo-500">
-                                  View Tax Invoice →
-                                </p>
-                              </div>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Right: Selected Tax Invoice */}
                   {renderInvoiceSheet(
                     activeInvoice ?? invoices[0] ?? null,
-                    'xl:col-span-7',
-                    'Select any bill on the left to view its Tax Invoice and download PDF.'
+                    'xl:col-span-12',
+                    'No bills generated yet. Create one in Create Invoice.'
                   )}
                 </div>
               )}
