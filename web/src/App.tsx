@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
+  Download,
   FileText,
   IndianRupee,
   Menu,
   Moon,
   Package,
   Plus,
-  Printer,
   Receipt,
   Sparkles,
   Sun,
@@ -1030,14 +1030,18 @@ export default function App() {
                                 {new Date(previewInvoice.created_at).toLocaleDateString()}
                               </p>
                             </div>
-                            {previewInvoice.id !== 'draft' && (
-                              <button
-                                onClick={() => window.print()}
-                                className="no-print design-subtle t-primary inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold"
-                              >
-                                <Printer className="h-4 w-4" /> Print / PDF
-                              </button>
-                            )}
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const prev = document.title;
+                                document.title = previewInvoice.invoice_number;
+                                window.print();
+                                document.title = prev;
+                              }}
+                              className="no-print inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm shadow-indigo-600/25 hover:bg-indigo-500"
+                            >
+                              <Download className="h-4 w-4" /> Download PDF
+                            </button>
                           </div>
 
                           <div className="design-subtle grid gap-4 rounded-xl p-4 text-sm sm:grid-cols-2">
