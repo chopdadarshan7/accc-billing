@@ -913,63 +913,55 @@ export default function App() {
                     </div>
                   </div>
 
-                  <div className="design-frame overflow-hidden rounded-2xl">
-                    {filteredProducts.length === 0 ? (
-                      <p className="t-muted p-6 text-sm">
+                  {filteredProducts.length === 0 ? (
+                    <div className="design-frame rounded-2xl p-8 text-center">
+                      <p className="t-muted text-sm">
                         {products.length === 0
                           ? 'No products added yet. Click + New product to add one.'
                           : 'No matching products found.'}
                       </p>
-                    ) : (
-                      <div className="overflow-x-auto">
-                        <table className="w-full text-left text-sm">
-                          <thead className="t-muted text-xs uppercase">
-                            <tr className="t-border border-b">
-                              <th className="px-6 py-3">#</th>
-                              <th className="px-6 py-3">Product</th>
-                              <th className="px-6 py-3">Unit</th>
-                              <th className="px-6 py-3 text-right">Rate</th>
-                              <th className="px-6 py-3 text-right">GST</th>
-                              <th className="px-6 py-3 text-right">Action</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {filteredProducts.map((p, idx) => (
-                              <tr key={p.id} className="t-border border-b last:border-b-0">
-                                <td className="t-muted px-6 py-3.5 text-xs font-semibold">
-                                  {idx + 1}
-                                </td>
-                                <td className="px-6 py-3.5 font-semibold text-indigo-500">
-                                  {p.name}
-                                </td>
-                                <td className="px-6 py-3.5">
-                                  <span className="design-subtle t-muted rounded-md px-2 py-0.5 text-xs font-medium">
-                                    {p.unit}
-                                  </span>
-                                </td>
-                                <td className="t-primary px-6 py-3.5 text-right font-medium">
-                                  ₹{p.price.toFixed(2)}
-                                </td>
-                                <td className="t-muted px-6 py-3.5 text-right">{p.gst_percent}%</td>
-                                <td className="px-6 py-3.5 text-right">
-                                  <button
-                                    onClick={() =>
-                                      void deleteProduct(p.id).then(() =>
-                                        setProducts((prev) => prev.filter((x) => x.id !== p.id))
-                                      )
-                                    }
-                                    className="text-xs font-semibold text-red-500 hover:underline"
-                                  >
-                                    Delete
-                                  </button>
-                                </td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    )}
-                  </div>
+                    </div>
+                  ) : (
+                    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                      {filteredProducts.map((p) => (
+                        <div
+                          key={p.id}
+                          className="design-frame flex flex-col justify-between rounded-2xl p-5"
+                        >
+                          <div>
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="rounded-full bg-indigo-500/15 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-indigo-500">
+                                {p.unit}
+                              </span>
+                              <span className="design-subtle t-muted rounded-full px-2.5 py-0.5 text-[11px] font-semibold">
+                                GST {p.gst_percent}%
+                              </span>
+                            </div>
+                            <h4 className="t-primary mt-3 text-base font-bold">{p.name}</h4>
+                          </div>
+
+                          <div className="t-border mt-5 flex items-end justify-between border-t pt-3.5">
+                            <div>
+                              <p className="t-muted text-[11px] font-medium">Rate / {p.unit}</p>
+                              <p className="t-primary text-xl font-extrabold">
+                                ₹{p.price.toFixed(2)}
+                              </p>
+                            </div>
+                            <button
+                              onClick={() =>
+                                void deleteProduct(p.id).then(() =>
+                                  setProducts((prev) => prev.filter((x) => x.id !== p.id))
+                                )
+                              }
+                              className="rounded-lg bg-red-500/10 px-2.5 py-1.5 text-xs font-semibold text-red-500 hover:bg-red-500/20"
+                            >
+                              Delete
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
 
                   {showAddProduct && (
                     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
@@ -1095,53 +1087,49 @@ export default function App() {
                     </div>
                   </div>
 
-                  <div className="design-frame overflow-hidden rounded-2xl">
-                    {filteredTeam.length === 0 ? (
-                      <p className="t-muted p-6 text-sm">
+                  {filteredTeam.length === 0 ? (
+                    <div className="design-frame rounded-2xl p-8 text-center">
+                      <p className="t-muted text-sm">
                         {teamMembers.length === 0
                           ? 'No team members added yet. Click + New member to add staff.'
                           : 'No matching team members found.'}
                       </p>
-                    ) : (
-                      <div className="overflow-x-auto">
-                        <table className="w-full text-left text-sm">
-                          <thead className="t-muted text-xs uppercase">
-                            <tr className="t-border border-b">
-                              <th className="px-6 py-3">#</th>
-                              <th className="px-6 py-3">Name</th>
-                              <th className="px-6 py-3">Role</th>
-                              <th className="px-6 py-3 text-right">Action</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {filteredTeam.map((t, idx) => (
-                              <tr key={t.id} className="t-border border-b last:border-b-0">
-                                <td className="t-muted px-6 py-3.5 text-xs font-semibold">
-                                  {idx + 1}
-                                </td>
-                                <td className="px-6 py-3.5 font-semibold text-indigo-500">
-                                  {t.name}
-                                </td>
-                                <td className="t-muted px-6 py-3.5">{t.role}</td>
-                                <td className="px-6 py-3.5 text-right">
-                                  <button
-                                    onClick={() =>
-                                      void deleteTeamMember(t.id).then(() =>
-                                        setTeamMembers((prev) => prev.filter((x) => x.id !== t.id))
-                                      )
-                                    }
-                                    className="text-xs font-semibold text-red-500 hover:underline"
-                                  >
-                                    Delete
-                                  </button>
-                                </td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    )}
-                  </div>
+                    </div>
+                  ) : (
+                    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                      {filteredTeam.map((t) => (
+                        <div
+                          key={t.id}
+                          className="design-frame flex items-center justify-between gap-4 rounded-2xl p-5"
+                        >
+                          <div className="flex min-w-0 items-center gap-3.5">
+                            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500 via-violet-500 to-fuchsia-500 text-sm font-extrabold text-white shadow-md shadow-indigo-500/25">
+                              {t.name.slice(0, 2).toUpperCase()}
+                            </div>
+                            <div className="min-w-0">
+                              <p className="t-primary truncate text-base font-bold">{t.name}</p>
+                              <div className="mt-1 flex items-center gap-2">
+                                <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-500">
+                                  {t.role}
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+
+                          <button
+                            onClick={() =>
+                              void deleteTeamMember(t.id).then(() =>
+                                setTeamMembers((prev) => prev.filter((x) => x.id !== t.id))
+                              )
+                            }
+                            className="shrink-0 rounded-lg bg-red-500/10 px-2.5 py-1.5 text-xs font-semibold text-red-500 hover:bg-red-500/20"
+                          >
+                            Remove
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
 
                   {showAddTeam && (
                     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
