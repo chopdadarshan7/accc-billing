@@ -921,15 +921,6 @@ export default function App() {
                   >
                     <div className="flex items-center justify-between">
                       <h3 className="t-primary text-base font-semibold">Build New Bill</h3>
-                      {activeInvoice && (
-                        <button
-                          type="button"
-                          onClick={() => setActiveInvoice(null)}
-                          className="text-xs font-medium text-indigo-500 hover:underline"
-                        >
-                          Back to Live Draft
-                        </button>
-                      )}
                     </div>
 
                     <div className="grid gap-4 sm:grid-cols-2">
