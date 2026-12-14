@@ -31,7 +31,7 @@ const TAB_META: { id: Tab; short: string; label: string; glyph: string }[] = [
 ];
 
 export default function App() {
-  const [theme, setTheme] = useState<Theme>('dark');
+  const [theme, setTheme] = useState<Theme>('light');
   const [tab, setTab] = useState<Tab>('invoice');
   const [pickerOpen, setPickerOpen] = useState<PickerKind>(null);
 

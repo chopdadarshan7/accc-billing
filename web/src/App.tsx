@@ -49,7 +49,7 @@ function errMsg(err: unknown, fallback: string): string {
 
 export default function App() {
   const [theme, setTheme] = useState<Theme>(() =>
-    localStorage.getItem(THEME_KEY) === 'light' ? 'light' : 'dark'
+    localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'
   );
   const [tab, setTab] = useState<Tab>('invoice');
   const [drawerOpen, setDrawerOpen] = useState(false);
