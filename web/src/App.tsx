@@ -38,6 +38,7 @@ interface DraftLine {
 
 const UNITS = ['pcs', 'kg', 'g', 'liter', 'ml', 'box', 'pack', 'meter'];
 const THEME_KEY = 'accc_theme';
+const SEEN_BILLS_KEY = 'accc_seen_bills_v1';
 
 function errMsg(err: unknown, fallback: string): string {
   if (err instanceof Error) return err.message;
@@ -57,6 +58,14 @@ export default function App() {
   const [products, setProducts] = useState<Product[]>([]);
   const [teamMembers, setTeamMembers] = useState<TeamMember[]>([]);
   const [invoices, setInvoices] = useState<Invoice[]>([]);
+  const [seenBillIds, setSeenBillIds] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem(SEEN_BILLS_KEY);
+      return raw ? (JSON.parse(raw) as string[]) : [];
+    } catch {
+      return [];
+    }
+  });
   const [selectedBillId, setSelectedBillId] = useState<string | null>(null);
   const [printingId, setPrintingId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -107,6 +116,17 @@ export default function App() {
     void loadData();
   }, []);
 
+  useEffect(() => {
+    if (tab !== 'bills' || invoices.length === 0) return;
+    const allIds = invoices.map((i) => i.id);
+    setSeenBillIds((prev) => {
+      const merged = Array.from(new Set([...prev, ...allIds]));
+      if (merged.length === prev.length) return prev;
+      localStorage.setItem(SEEN_BILLS_KEY, JSON.stringify(merged));
+      return merged;
+    });
+  }, [tab, invoices]);
+
   const productMap = useMemo(() => new Map(products.map((p) => [p.id, p])), [products]);
   const customerMap = useMemo(() => new Map(customers.map((c) => [c.id, c])), [customers]);
   const teamMap = useMemo(() => new Map(teamMembers.map((t) => [t.id, t])), [teamMembers]);
@@ -114,6 +134,11 @@ export default function App() {
   const totalRevenue = useMemo(
     () => invoices.reduce((sum, inv) => sum + inv.grand_total, 0),
     [invoices]
+  );
+
+  const unreadBillsCount = useMemo(
+    () => invoices.filter((inv) => !seenBillIds.includes(inv.id)).length,
+    [invoices, seenBillIds]
   );
 
   const draftSummary = useMemo(() => {
@@ -245,7 +270,7 @@ export default function App() {
 
   const navItems: { id: Tab; label: string; icon: typeof FileText; count?: number }[] = [
     { id: 'invoice', label: 'Create Invoice', icon: Plus },
-    { id: 'bills', label: 'Tax Invoices', icon: Receipt, count: invoices.length },
+    { id: 'bills', label: 'Tax Invoices', icon: Receipt, count: unreadBillsCount },
     { id: 'customers', label: 'Customers', icon: Users, count: customers.length },
     { id: 'products', label: 'Products', icon: Package, count: products.length },
     { id: 'team', label: 'Team Members', icon: UserCheck, count: teamMembers.length },
