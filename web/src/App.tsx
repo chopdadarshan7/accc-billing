@@ -9,6 +9,7 @@ import {
   Package,
   Plus,
   Receipt,
+  Search,
   Sparkles,
   Sun,
   Trash2,
@@ -105,6 +106,7 @@ export default function App() {
   const [cName, setCName] = useState('');
   const [cGst, setCGst] = useState('');
   const [cAddress, setCAddress] = useState('');
+  const [customerQuery, setCustomerQuery] = useState('');
 
   const [pName, setPName] = useState('');
   const [pUnit, setPUnit] = useState('pcs');
@@ -159,6 +161,16 @@ export default function App() {
 
   const productMap = useMemo(() => new Map(products.map((p) => [p.id, p])), [products]);
   const customerMap = useMemo(() => new Map(customers.map((c) => [c.id, c])), [customers]);
+  const filteredCustomers = useMemo(() => {
+    const q = customerQuery.trim().toLowerCase();
+    if (!q) return customers;
+    return customers.filter(
+      (c) =>
+        c.name.toLowerCase().includes(q) ||
+        c.gst_number.toLowerCase().includes(q) ||
+        c.address.toLowerCase().includes(q)
+    );
+  }, [customers, customerQuery]);
   const teamMap = useMemo(() => new Map(teamMembers.map((t) => [t.id, t])), [teamMembers]);
 
   const totalRevenue = useMemo(
@@ -751,14 +763,25 @@ export default function App() {
                   </form>
 
                   <div className="design-frame overflow-hidden rounded-2xl lg:col-span-8">
-                    <div className="t-border border-b px-6 py-4">
+                    <div className="t-border flex flex-wrap items-center justify-between gap-3 border-b px-6 py-4">
                       <h3 className="t-primary text-base font-semibold">
-                        Customer Directory ({customers.length})
+                        Customer Directory ({filteredCustomers.length})
                       </h3>
+                      <div className="relative w-full sm:w-64">
+                        <Search className="t-muted pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
+                        <input
+                          value={customerQuery}
+                          onChange={(e) => setCustomerQuery(e.target.value)}
+                          placeholder="Search name, GSTIN, address..."
+                          className="design-input w-full rounded-xl py-2 pr-3 pl-9 text-sm"
+                        />
+                      </div>
                     </div>
-                    {customers.length === 0 ? (
+                    {filteredCustomers.length === 0 ? (
                       <p className="t-muted p-6 text-sm">
-                        No customers added yet. Add one on the left or click Load Sample Data.
+                        {customers.length === 0
+                          ? 'No customers added yet. Add one on the left or click Load Sample Data.'
+                          : 'No matching customers found.'}
                       </p>
                     ) : (
                       <div className="overflow-x-auto">
@@ -772,7 +795,7 @@ export default function App() {
                             </tr>
                           </thead>
                           <tbody>
-                            {customers.map((c) => (
+                            {filteredCustomers.map((c) => (
                               <tr key={c.id} className="t-border border-b last:border-b-0">
                                 <td className="t-primary px-6 py-3.5 font-medium">{c.name}</td>
                                 <td className="t-muted px-6 py-3.5 font-mono text-xs">
