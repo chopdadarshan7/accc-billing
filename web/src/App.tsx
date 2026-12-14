@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   Download,
   FileText,
+  HelpCircle,
   IndianRupee,
   Menu,
   Moon,
@@ -39,6 +40,30 @@ interface DraftLine {
 const UNITS = ['pcs', 'kg', 'g', 'liter', 'ml', 'box', 'pack', 'meter'];
 const THEME_KEY = 'accc_theme';
 const SEEN_BILLS_KEY = 'accc_seen_bills_v1';
+const TOUR_DONE_KEY = 'accc_tour_done_v1';
+
+const TOUR_STEPS: { tab: Tab; title: string; body: string }[] = [
+  {
+    tab: 'customers',
+    title: 'Step 1: Add Customer',
+    body: 'Click Customers in the sidebar, enter Customer Name, GSTIN & Address, then click Save Customer.',
+  },
+  {
+    tab: 'products',
+    title: 'Step 2: Add Product',
+    body: 'Click Products in the sidebar, enter Product Name, Unit (pcs, kg, liter...), Rate & GST %, then click Save Product.',
+  },
+  {
+    tab: 'team',
+    title: 'Step 3: Add Team Member',
+    body: 'Click Team Members here to add staff. Only added names appear in dropdowns—no manual typing mistakes.',
+  },
+  {
+    tab: 'invoice',
+    title: 'Step 4: Create Invoice & Download PDF',
+    body: 'Select Customer, Team Member & Product from the dropdowns, enter Quantity, and click Generate & Save Bill to view & download your Tax Invoice.',
+  },
+];
 
 function errMsg(err: unknown, fallback: string): string {
   if (err instanceof Error) return err.message;
@@ -68,6 +93,9 @@ export default function App() {
   });
   const [selectedBillId, setSelectedBillId] = useState<string | null>(null);
   const [printingId, setPrintingId] = useState<string | null>(null);
+  const [tourStep, setTourStep] = useState<number | null>(() =>
+    localStorage.getItem(TOUR_DONE_KEY) ? null : 0
+  );
   const [loading, setLoading] = useState(true);
   const [seeding, setSeeding] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -282,6 +310,20 @@ export default function App() {
     setDrawerOpen(false);
   };
 
+  const finishTour = () => {
+    localStorage.setItem(TOUR_DONE_KEY, '1');
+    setTourStep(null);
+  };
+
+  const goTourStep = (nextIdx: number) => {
+    if (nextIdx >= TOUR_STEPS.length) {
+      finishTour();
+      return;
+    }
+    setTourStep(nextIdx);
+    selectTab(TOUR_STEPS[nextIdx].tab);
+  };
+
   const isDark = theme === 'dark';
 
   const renderInvoiceSheet = (inv: Invoice | null, colClass: string, emptyHint: string) => (
@@ -456,18 +498,26 @@ export default function App() {
           <nav className="space-y-1.5 p-3">
             {navItems.map(({ id, label, icon: Icon, count }) => {
               const active = tab === id;
+              const tourHighlighted = tourStep !== null && TOUR_STEPS[tourStep]?.tab === id;
               return (
                 <button
                   key={id}
-                  onClick={() => selectTab(id)}
+                  onClick={() => {
+                    selectTab(id);
+                    if (tourHighlighted && tourStep !== null) {
+                      setTab(id);
+                    }
+                  }}
                   className={`group relative flex w-full items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-medium transition focus:outline-none ${
-                    active
-                      ? isDark
-                        ? 'border border-white/15 bg-white/[0.08] text-white'
-                        : 'border border-indigo-200/80 bg-indigo-50/90 text-indigo-950'
-                      : isDark
-                        ? 'border border-transparent text-zinc-400 hover:border-white/10 hover:bg-white/[0.04] hover:text-zinc-100'
-                        : 'border border-transparent text-slate-600 hover:border-slate-200 hover:bg-slate-100 hover:text-slate-900'
+                    tourHighlighted
+                      ? 'border-2 border-indigo-500 bg-indigo-600/20 ring-4 ring-indigo-500/25'
+                      : active
+                        ? isDark
+                          ? 'border border-white/15 bg-white/[0.08] text-white'
+                          : 'border border-indigo-200/80 bg-indigo-50/90 text-indigo-950'
+                        : isDark
+                          ? 'border border-transparent text-zinc-400 hover:border-white/10 hover:bg-white/[0.04] hover:text-zinc-100'
+                          : 'border border-transparent text-slate-600 hover:border-slate-200 hover:bg-slate-100 hover:text-slate-900'
                   }`}
                 >
                   {active && (
@@ -545,6 +595,14 @@ export default function App() {
                 <Plus className="h-3.5 w-3.5" /> New Invoice
               </button>
             )}
+
+            <button
+              type="button"
+              onClick={() => goTourStep(0)}
+              className="design-subtle t-primary inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium transition hover:border-indigo-500/50"
+            >
+              <HelpCircle className="h-3.5 w-3.5 text-indigo-500" /> Guide
+            </button>
 
             <button
               type="button"
@@ -1193,6 +1251,46 @@ export default function App() {
           )}
         </main>
       </div>
+      {/* First-Time Interactive Guide Card */}
+      {tourStep !== null && (
+        <div className="no-print fixed right-4 bottom-4 z-50 w-80 max-w-[calc(100vw-2rem)] sm:right-6 sm:bottom-6">
+          <div className="design-frame rounded-2xl p-5 shadow-2xl">
+            <div className="mb-2 flex items-center justify-between">
+              <span className="rounded-full bg-indigo-600 px-2.5 py-0.5 text-[11px] font-bold text-white">
+                Guide {tourStep + 1} / {TOUR_STEPS.length}
+              </span>
+              <button
+                type="button"
+                onClick={finishTour}
+                className="t-muted text-xs font-medium hover:underline"
+              >
+                Skip
+              </button>
+            </div>
+            <h4 className="t-primary text-sm font-bold">{TOUR_STEPS[tourStep].title}</h4>
+            <p className="t-muted mt-1 text-xs leading-relaxed">
+              {TOUR_STEPS[tourStep].body}
+            </p>
+            <div className="mt-4 flex items-center justify-between gap-2">
+              <button
+                type="button"
+                disabled={tourStep === 0}
+                onClick={() => goTourStep(tourStep - 1)}
+                className="design-subtle t-primary rounded-xl px-3 py-1.5 text-xs font-semibold disabled:opacity-40"
+              >
+                ← Back
+              </button>
+              <button
+                type="button"
+                onClick={() => goTourStep(tourStep + 1)}
+                className="rounded-xl bg-indigo-600 px-4 py-1.5 text-xs font-semibold text-white hover:bg-indigo-500"
+              >
+                {tourStep === TOUR_STEPS.length - 1 ? 'Done ✓' : 'Next Step →'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
