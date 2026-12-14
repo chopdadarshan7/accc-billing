@@ -253,6 +253,7 @@ export default function App() {
 
   const selectTab = (next: Tab) => {
     setTab(next);
+    if (next === 'bills') setSelectedBillId(null);
     setDrawerOpen(false);
   };
 
@@ -1077,45 +1078,89 @@ export default function App() {
 
               {tab === 'bills' && (
                 <div className="page-enter space-y-6">
-                  {invoices.length > 0 && (
-                    <div className="no-print design-frame rounded-2xl p-4">
-                      <div className="mb-3 flex items-center justify-between">
-                        <h3 className="t-primary text-sm font-semibold">
-                          All Tax Invoices ({invoices.length}) — Click any bill to view
+                  {selectedBillId ? (
+                    (() => {
+                      const bill = invoices.find((i) => i.id === selectedBillId) ?? null;
+                      return (
+                        <div className="space-y-4">
+                          <button
+                            type="button"
+                            onClick={() => setSelectedBillId(null)}
+                            className="no-print design-subtle t-primary inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition hover:border-indigo-500/50"
+                          >
+                            ← Back to All Bills ({invoices.length})
+                          </button>
+                          {renderInvoiceSheet(
+                            bill,
+                            'w-full',
+                            'Invoice not found.'
+                          )}
+                        </div>
+                      );
+                    })()
+                  ) : (
+                    <div className="design-frame overflow-hidden rounded-2xl">
+                      <div className="t-border flex items-center justify-between border-b px-6 py-4">
+                        <h3 className="t-primary text-base font-semibold">
+                          All Tax Invoices ({invoices.length})
                         </h3>
+                        <button
+                          type="button"
+                          onClick={() => selectTab('invoice')}
+                          className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-500"
+                        >
+                          <Plus className="h-3.5 w-3.5" /> New Bill
+                        </button>
                       </div>
-                      <div className="flex max-h-40 flex-wrap gap-2 overflow-y-auto">
-                        {invoices.map((inv) => {
-                          const active = (selectedBillId ?? invoices[0]?.id) === inv.id;
-                          return (
-                            <button
-                              key={inv.id}
-                              type="button"
-                              onClick={() => setSelectedBillId(inv.id)}
-                              className={`flex items-center gap-2.5 rounded-xl border px-3.5 py-2 text-left text-xs transition ${
-                                active
-                                  ? 'border-indigo-500 bg-indigo-600 text-white shadow-sm'
-                                  : 'design-subtle t-primary hover:border-indigo-500/50'
-                              }`}
-                            >
-                              <span className="font-bold">{inv.invoice_number}</span>
-                              <span className={active ? 'text-indigo-100' : 't-muted'}>
-                                {customerMap.get(inv.customer_id)?.name ?? 'Customer'}
-                              </span>
-                              <span className="font-semibold">
-                                ₹{inv.grand_total.toFixed(2)}
-                              </span>
-                            </button>
-                          );
-                        })}
-                      </div>
+                      {invoices.length === 0 ? (
+                        <p className="t-muted p-6 text-sm">
+                          No bills generated yet. Click New Bill to create your first invoice.
+                        </p>
+                      ) : (
+                        <div className="overflow-x-auto">
+                          <table className="w-full text-left text-sm">
+                            <thead className="t-muted text-xs uppercase">
+                              <tr className="t-border border-b">
+                                <th className="px-6 py-3">#</th>
+                                <th className="px-6 py-3">Invoice</th>
+                                <th className="px-6 py-3">Customer</th>
+                                <th className="px-6 py-3">Team Member</th>
+                                <th className="px-6 py-3">Date</th>
+                                <th className="px-6 py-3 text-right">Amount</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {invoices.map((inv, idx) => (
+                                <tr
+                                  key={inv.id}
+                                  onClick={() => setSelectedBillId(inv.id)}
+                                  className="t-border cursor-pointer border-b transition last:border-b-0 hover:bg-indigo-500/10"
+                                >
+                                  <td className="t-muted px-6 py-3.5 text-xs font-semibold">
+                                    {idx + 1}
+                                  </td>
+                                  <td className="px-6 py-3.5 font-semibold text-indigo-500">
+                                    {inv.invoice_number}
+                                  </td>
+                                  <td className="t-primary px-6 py-3.5 font-medium">
+                                    {customerMap.get(inv.customer_id)?.name ?? 'Customer'}
+                                  </td>
+                                  <td className="t-muted px-6 py-3.5">
+                                    {teamMap.get(inv.team_member_id)?.name ?? '—'}
+                                  </td>
+                                  <td className="t-muted px-6 py-3.5 text-xs">
+                                    {new Date(inv.created_at).toLocaleDateString()}
+                                  </td>
+                                  <td className="t-primary px-6 py-3.5 text-right font-bold">
+                                    ₹{inv.grand_total.toFixed(2)}
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      )}
                     </div>
-                  )}
-
-                  {renderInvoiceSheet(
-                    invoices.find((i) => i.id === selectedBillId) ?? invoices[0] ?? null,
-                    'w-full',
-                    'No bills generated yet. Create one in Create Invoice.'
                   )}
                 </div>
               )}
