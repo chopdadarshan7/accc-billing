@@ -57,7 +57,7 @@ export default function App() {
   const [products, setProducts] = useState<Product[]>([]);
   const [teamMembers, setTeamMembers] = useState<TeamMember[]>([]);
   const [invoices, setInvoices] = useState<Invoice[]>([]);
-  const [activeInvoice, setActiveInvoice] = useState<Invoice | null>(null);
+  const [printingId, setPrintingId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [seeding, setSeeding] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -234,7 +234,6 @@ export default function App() {
         grand_total: draftSummary.grandTotal,
       });
       setInvoices((prev) => [created, ...prev]);
-      setActiveInvoice(created);
       setLines([{ productId: '', quantity: '1' }]);
       setTab('bills');
     } catch (err) {
@@ -258,20 +257,19 @@ export default function App() {
   const isDark = theme === 'dark';
 
   const renderInvoiceSheet = (inv: Invoice | null, colClass: string, emptyHint: string) => (
-    <div className={`design-frame rounded-2xl p-3 ${colClass}`}>
+    <div
+      key={inv?.id ?? 'empty'}
+      className={`design-frame rounded-2xl p-3 ${colClass} ${
+        printingId && inv && printingId !== inv.id ? 'no-print' : ''
+      }`}
+    >
       <div className="invoice-sheet h-full rounded-xl p-7">
         {inv ? (
           <div className="space-y-6">
             <div className="t-border flex items-start justify-between border-b pb-5">
               <div>
-                <span
-                  className={`inline-block rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                    inv.id === 'draft'
-                      ? 'bg-amber-500/20 text-amber-500 ring-1 ring-amber-500/30'
-                      : 'bg-emerald-500/20 text-emerald-500 ring-1 ring-emerald-500/30'
-                  }`}
-                >
-                  {inv.id === 'draft' ? 'LIVE DRAFT PREVIEW' : 'FINALIZED BILL'}
+                <span className="inline-block rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-500 ring-1 ring-emerald-500/30">
+                  FINALIZED BILL
                 </span>
                 <h2 className="t-primary mt-2 text-2xl font-bold tracking-tight">TAX INVOICE</h2>
                 <p className="t-muted text-xs">
@@ -283,8 +281,12 @@ export default function App() {
                 onClick={() => {
                   const prev = document.title;
                   document.title = inv.invoice_number;
-                  window.print();
-                  document.title = prev;
+                  setPrintingId(inv.id);
+                  requestAnimationFrame(() => {
+                    window.print();
+                    document.title = prev;
+                    setPrintingId(null);
+                  });
                 }}
                 className="no-print inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm shadow-indigo-600/25 hover:bg-indigo-500"
               >
@@ -938,10 +940,7 @@ export default function App() {
                         <select
                           required
                           value={selectedCustomerId}
-                          onChange={(e) => {
-                            setActiveInvoice(null);
-                            setSelectedCustomerId(e.target.value);
-                          }}
+                          onChange={(e) => setSelectedCustomerId(e.target.value)}
                           className="design-input w-full rounded-xl px-3.5 py-2.5 text-sm"
                         >
                           <option value="">-- Choose customer --</option>
@@ -960,10 +959,7 @@ export default function App() {
                         <select
                           required
                           value={selectedTeamId}
-                          onChange={(e) => {
-                            setActiveInvoice(null);
-                            setSelectedTeamId(e.target.value);
-                          }}
+                          onChange={(e) => setSelectedTeamId(e.target.value)}
                           className="design-input w-full rounded-xl px-3.5 py-2.5 text-sm"
                         >
                           <option value="">-- Choose member --</option>
@@ -1006,7 +1002,6 @@ export default function App() {
                             <select
                               value={line.productId}
                               onChange={(e) => {
-                                setActiveInvoice(null);
                                 setLines((prev) =>
                                   prev.map((r, i) =>
                                     i === idx ? { ...r, productId: e.target.value } : r
@@ -1029,7 +1024,6 @@ export default function App() {
                               step="0.01"
                               value={line.quantity}
                               onChange={(e) => {
-                                setActiveInvoice(null);
                                 setLines((prev) =>
                                   prev.map((r, i) =>
                                     i === idx ? { ...r, quantity: e.target.value } : r
@@ -1090,11 +1084,15 @@ export default function App() {
 
               {tab === 'bills' && (
                 <div className="page-enter grid gap-6 xl:grid-cols-12">
-                  {renderInvoiceSheet(
-                    activeInvoice ?? invoices[0] ?? null,
-                    'xl:col-span-12',
-                    'No bills generated yet. Create one in Create Invoice.'
-                  )}
+                  {invoices.length === 0
+                    ? renderInvoiceSheet(
+                        null,
+                        'xl:col-span-12',
+                        'No bills generated yet. Create one in Create Invoice.'
+                      )
+                    : invoices.map((inv) =>
+                        renderInvoiceSheet(inv, 'xl:col-span-6', '')
+                      )}
                 </div>
               )}
             </>
