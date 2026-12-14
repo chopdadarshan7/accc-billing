@@ -28,7 +28,7 @@ import {
 } from './lib/store';
 import type { Customer, Invoice, InvoiceItem, Product, TeamMember } from './types';
 
-type Tab = 'invoice' | 'customers' | 'products' | 'team';
+type Tab = 'invoice' | 'bills' | 'customers' | 'products' | 'team';
 type Theme = 'dark' | 'light';
 
 interface DraftLine {
@@ -148,8 +148,7 @@ export default function App() {
     };
   }, [lines, productMap]);
 
-  const previewInvoice: Invoice | null = useMemo(() => {
-    if (activeInvoice) return activeInvoice;
+  const draftPreviewInvoice: Invoice | null = useMemo(() => {
     if (!selectedCustomerId && !selectedTeamId && draftSummary.items.length === 0) return null;
     return {
       id: 'draft',
@@ -162,7 +161,7 @@ export default function App() {
       created_at: new Date().toISOString(),
       items: draftSummary.items,
     };
-  }, [activeInvoice, selectedCustomerId, selectedTeamId, draftSummary]);
+  }, [selectedCustomerId, selectedTeamId, draftSummary]);
 
   const handleLoadSample = async () => {
     try {
@@ -252,13 +251,15 @@ export default function App() {
       setInvoices((prev) => [created, ...prev]);
       setActiveInvoice(created);
       setLines([{ productId: '', quantity: '1' }]);
+      setTab('bills');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not generate invoice');
     }
   };
 
-  const navItems: { id: Tab; label: string; icon: typeof FileText; count: number }[] = [
-    { id: 'invoice', label: 'Create Invoice', icon: FileText, count: invoices.length },
+  const navItems: { id: Tab; label: string; icon: typeof FileText; count?: number }[] = [
+    { id: 'invoice', label: 'Create Invoice', icon: Plus },
+    { id: 'bills', label: 'Tax Invoices', icon: Receipt, count: invoices.length },
     { id: 'customers', label: 'Customers', icon: Users, count: customers.length },
     { id: 'products', label: 'Products', icon: Package, count: products.length },
     { id: 'team', label: 'Team Members', icon: UserCheck, count: teamMembers.length },
@@ -270,6 +271,128 @@ export default function App() {
   };
 
   const isDark = theme === 'dark';
+
+  const renderInvoiceSheet = (inv: Invoice | null, colClass: string, emptyHint: string) => (
+    <div className={`design-frame rounded-2xl p-3 ${colClass}`}>
+      <div className="invoice-sheet h-full rounded-xl p-7">
+        {inv ? (
+          <div className="space-y-6">
+            <div className="t-border flex items-start justify-between border-b pb-5">
+              <div>
+                <span
+                  className={`inline-block rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                    inv.id === 'draft'
+                      ? 'bg-amber-500/20 text-amber-500 ring-1 ring-amber-500/30'
+                      : 'bg-emerald-500/20 text-emerald-500 ring-1 ring-emerald-500/30'
+                  }`}
+                >
+                  {inv.id === 'draft' ? 'LIVE DRAFT PREVIEW' : 'FINALIZED BILL'}
+                </span>
+                <h2 className="t-primary mt-2 text-2xl font-bold tracking-tight">TAX INVOICE</h2>
+                <p className="t-muted text-xs">
+                  Invoice #: {inv.invoice_number} · {new Date(inv.created_at).toLocaleDateString()}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  const prev = document.title;
+                  document.title = inv.invoice_number;
+                  window.print();
+                  document.title = prev;
+                }}
+                className="no-print inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm shadow-indigo-600/25 hover:bg-indigo-500"
+              >
+                <Download className="h-4 w-4" /> Download PDF
+              </button>
+            </div>
+
+            <div className="design-subtle grid gap-4 rounded-xl p-4 text-sm sm:grid-cols-2">
+              <div>
+                <p className="t-muted text-[11px] font-semibold uppercase tracking-wider">
+                  Billed To
+                </p>
+                <p className="t-primary mt-1 font-semibold">
+                  {customerMap.get(inv.customer_id)?.name ?? 'Select a customer'}
+                </p>
+                <p className="t-muted text-xs">
+                  GSTIN: {customerMap.get(inv.customer_id)?.gst_number || 'N/A'}
+                </p>
+                <p className="t-muted text-xs">{customerMap.get(inv.customer_id)?.address}</p>
+              </div>
+              <div className="sm:text-right">
+                <p className="t-muted text-[11px] font-semibold uppercase tracking-wider">
+                  Team Member
+                </p>
+                <p className="t-primary mt-1 font-semibold">
+                  {teamMap.get(inv.team_member_id)?.name ?? 'Select team member'}
+                </p>
+                <p className="t-muted text-xs">{teamMap.get(inv.team_member_id)?.role}</p>
+              </div>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse text-left text-xs">
+                <thead>
+                  <tr className="t-border t-muted border-y">
+                    <th className="py-2.5 pl-3">Product</th>
+                    <th className="py-2.5">Volume</th>
+                    <th className="py-2.5 text-right">Rate</th>
+                    <th className="py-2.5 text-right">GST</th>
+                    <th className="py-2.5 pr-3 text-right">Total</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {inv.items.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} className="t-muted py-6 text-center">
+                        Select products on the left to preview line items
+                      </td>
+                    </tr>
+                  ) : (
+                    inv.items.map((item, i) => (
+                      <tr key={i} className="t-border border-b last:border-b-0">
+                        <td className="t-primary py-3 pl-3 font-medium">{item.product_name}</td>
+                        <td className="t-muted py-3">
+                          {item.quantity} {item.unit}
+                        </td>
+                        <td className="t-muted py-3 text-right">₹{item.unit_price.toFixed(2)}</td>
+                        <td className="t-muted py-3 text-right">{item.gst_percent}%</td>
+                        <td className="t-primary py-3 pr-3 text-right font-semibold">
+                          ₹{item.line_total.toFixed(2)}
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="t-border ml-auto max-w-xs space-y-1.5 border-t pt-4 text-sm">
+              <div className="t-muted flex justify-between">
+                <span>Subtotal</span>
+                <span>₹{inv.subtotal.toFixed(2)}</span>
+              </div>
+              <div className="t-muted flex justify-between">
+                <span>Total GST</span>
+                <span>₹{inv.gst_total.toFixed(2)}</span>
+              </div>
+              <div className="t-border t-primary flex justify-between border-t pt-2 text-lg font-bold">
+                <span>Grand Total</span>
+                <span>₹{inv.grand_total.toFixed(2)}</span>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <div className="t-muted flex h-full min-h-80 flex-col items-center justify-center text-center">
+            <Receipt className="mb-3 h-10 w-10 opacity-40" />
+            <p className="t-primary text-sm font-semibold">Tax Invoice</p>
+            <p className="mt-1 max-w-xs text-xs">{emptyHint}</p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
 
   return (
     <div
@@ -343,17 +466,19 @@ export default function App() {
                     />
                     {label}
                   </span>
-                  <span
-                    className={`ml-2 rounded-full px-2 py-0.5 text-xs font-semibold ${
-                      active
-                        ? 'bg-indigo-600 text-white'
-                        : isDark
-                          ? 'bg-white/[0.07] text-zinc-400'
-                          : 'bg-slate-200/80 text-slate-600'
-                    }`}
-                  >
-                    {count}
-                  </span>
+                  {typeof count === 'number' && (
+                    <span
+                      className={`ml-2 rounded-full px-2 py-0.5 text-xs font-semibold ${
+                        active
+                          ? 'bg-indigo-600 text-white'
+                          : isDark
+                            ? 'bg-white/[0.07] text-zinc-400'
+                            : 'bg-slate-200/80 text-slate-600'
+                      }`}
+                    >
+                      {count}
+                    </span>
+                  )}
                 </button>
               );
             })}
@@ -974,179 +1099,82 @@ export default function App() {
                     >
                       <FileText className="h-4 w-4" /> Generate &amp; Save Bill
                     </button>
+                  </form>
 
-                    {invoices.length > 0 && (
-                      <div className="t-border border-t pt-4">
-                        <h4 className="t-muted mb-2.5 text-xs font-semibold uppercase tracking-wide">
-                          Generated Bills ({invoices.length})
-                        </h4>
-                        <div className="max-h-44 space-y-1.5 overflow-y-auto">
-                          {invoices.map((inv) => (
+                  {/* Right: Live Draft Preview */}
+                  {renderInvoiceSheet(
+                    draftPreviewInvoice,
+                    'xl:col-span-6',
+                    'Select a customer, team member, and products on the left to preview your new bill.'
+                  )}
+                </div>
+              )}
+
+              {tab === 'bills' && (
+                <div className="page-enter grid gap-6 xl:grid-cols-12">
+                  {/* Left: All Generated Bills */}
+                  <div className="no-print design-frame overflow-hidden rounded-2xl xl:col-span-5">
+                    <div className="t-border flex items-center justify-between border-b px-6 py-4">
+                      <h3 className="t-primary text-base font-semibold">
+                        All Bills ({invoices.length})
+                      </h3>
+                      <button
+                        type="button"
+                        onClick={() => selectTab('invoice')}
+                        className="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-500"
+                      >
+                        <Plus className="h-3.5 w-3.5" /> New Bill
+                      </button>
+                    </div>
+                    {invoices.length === 0 ? (
+                      <p className="t-muted p-6 text-sm">
+                        No bills generated yet. Click New Bill to create your first invoice.
+                      </p>
+                    ) : (
+                      <div className="max-h-[600px] divide-y divide-white/5 overflow-y-auto p-3 space-y-2">
+                        {invoices.map((inv) => {
+                          const selected = (activeInvoice ?? invoices[0])?.id === inv.id;
+                          return (
                             <button
                               key={inv.id}
                               type="button"
                               onClick={() => setActiveInvoice(inv)}
-                              className={`flex w-full items-center justify-between rounded-xl border px-3.5 py-2.5 text-left text-xs transition ${
-                                activeInvoice?.id === inv.id
-                                  ? 'border-indigo-500 bg-indigo-500/15 font-semibold text-indigo-500'
-                                  : 'design-subtle t-primary'
+                              className={`flex w-full items-center justify-between rounded-xl border px-4 py-3 text-left transition ${
+                                selected
+                                  ? 'border-indigo-500 bg-indigo-500/15'
+                                  : 'design-subtle hover:border-indigo-500/40'
                               }`}
                             >
-                              <span>
-                                {inv.invoice_number} ·{' '}
-                                {customerMap.get(inv.customer_id)?.name ?? 'Customer'}
-                              </span>
-                              <span className="font-bold">₹{inv.grand_total.toFixed(2)}</span>
+                              <div>
+                                <p className="t-primary text-sm font-semibold">
+                                  {inv.invoice_number}
+                                </p>
+                                <p className="t-muted text-xs">
+                                  {customerMap.get(inv.customer_id)?.name ?? 'Customer'} ·{' '}
+                                  {new Date(inv.created_at).toLocaleDateString()}
+                                </p>
+                              </div>
+                              <div className="text-right">
+                                <p className="t-primary text-sm font-bold">
+                                  ₹{inv.grand_total.toFixed(2)}
+                                </p>
+                                <p className="text-[11px] font-medium text-indigo-500">
+                                  View Tax Invoice →
+                                </p>
+                              </div>
                             </button>
-                          ))}
-                        </div>
+                          );
+                        })}
                       </div>
                     )}
-                  </form>
-
-                  {/* Right: Designer-Frame Tax Invoice */}
-                  <div className="design-frame rounded-2xl p-3 xl:col-span-6">
-                    <div className="invoice-sheet h-full rounded-xl p-7">
-                      {previewInvoice ? (
-                        <div className="space-y-6">
-                          <div className="t-border flex items-start justify-between border-b pb-5">
-                            <div>
-                              <span
-                                className={`inline-block rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                                  previewInvoice.id === 'draft'
-                                    ? 'bg-amber-500/20 text-amber-500 ring-1 ring-amber-500/30'
-                                    : 'bg-emerald-500/20 text-emerald-500 ring-1 ring-emerald-500/30'
-                                }`}
-                              >
-                                {previewInvoice.id === 'draft'
-                                  ? 'LIVE DRAFT PREVIEW'
-                                  : 'FINALIZED BILL'}
-                              </span>
-                              <h2 className="t-primary mt-2 text-2xl font-bold tracking-tight">
-                                TAX INVOICE
-                              </h2>
-                              <p className="t-muted text-xs">
-                                Invoice #: {previewInvoice.invoice_number} ·{' '}
-                                {new Date(previewInvoice.created_at).toLocaleDateString()}
-                              </p>
-                            </div>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                const prev = document.title;
-                                document.title = previewInvoice.invoice_number;
-                                window.print();
-                                document.title = prev;
-                              }}
-                              className="no-print inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm shadow-indigo-600/25 hover:bg-indigo-500"
-                            >
-                              <Download className="h-4 w-4" /> Download PDF
-                            </button>
-                          </div>
-
-                          <div className="design-subtle grid gap-4 rounded-xl p-4 text-sm sm:grid-cols-2">
-                            <div>
-                              <p className="t-muted text-[11px] font-semibold uppercase tracking-wider">
-                                Billed To
-                              </p>
-                              <p className="t-primary mt-1 font-semibold">
-                                {customerMap.get(previewInvoice.customer_id)?.name ??
-                                  'Select a customer'}
-                              </p>
-                              <p className="t-muted text-xs">
-                                GSTIN:{' '}
-                                {customerMap.get(previewInvoice.customer_id)?.gst_number || 'N/A'}
-                              </p>
-                              <p className="t-muted text-xs">
-                                {customerMap.get(previewInvoice.customer_id)?.address}
-                              </p>
-                            </div>
-                            <div className="sm:text-right">
-                              <p className="t-muted text-[11px] font-semibold uppercase tracking-wider">
-                                Team Member
-                              </p>
-                              <p className="t-primary mt-1 font-semibold">
-                                {teamMap.get(previewInvoice.team_member_id)?.name ??
-                                  'Select team member'}
-                              </p>
-                              <p className="t-muted text-xs">
-                                {teamMap.get(previewInvoice.team_member_id)?.role}
-                              </p>
-                            </div>
-                          </div>
-
-                          <div className="overflow-x-auto">
-                            <table className="w-full border-collapse text-left text-xs">
-                              <thead>
-                                <tr className="t-border t-muted border-y">
-                                  <th className="py-2.5 pl-3">Product</th>
-                                  <th className="py-2.5">Volume</th>
-                                  <th className="py-2.5 text-right">Rate</th>
-                                  <th className="py-2.5 text-right">GST</th>
-                                  <th className="py-2.5 pr-3 text-right">Total</th>
-                                </tr>
-                              </thead>
-                              <tbody>
-                                {previewInvoice.items.length === 0 ? (
-                                  <tr>
-                                    <td colSpan={5} className="t-muted py-6 text-center">
-                                      Select products on the left to preview line items
-                                    </td>
-                                  </tr>
-                                ) : (
-                                  previewInvoice.items.map((item, i) => (
-                                    <tr key={i} className="t-border border-b last:border-b-0">
-                                      <td className="t-primary py-3 pl-3 font-medium">
-                                        {item.product_name}
-                                      </td>
-                                      <td className="t-muted py-3">
-                                        {item.quantity} {item.unit}
-                                      </td>
-                                      <td className="t-muted py-3 text-right">
-                                        ₹{item.unit_price.toFixed(2)}
-                                      </td>
-                                      <td className="t-muted py-3 text-right">
-                                        {item.gst_percent}%
-                                      </td>
-                                      <td className="t-primary py-3 pr-3 text-right font-semibold">
-                                        ₹{item.line_total.toFixed(2)}
-                                      </td>
-                                    </tr>
-                                  ))
-                                )}
-                              </tbody>
-                            </table>
-                          </div>
-
-                          <div className="t-border ml-auto max-w-xs space-y-1.5 border-t pt-4 text-sm">
-                            <div className="t-muted flex justify-between">
-                              <span>Subtotal</span>
-                              <span>₹{previewInvoice.subtotal.toFixed(2)}</span>
-                            </div>
-                            <div className="t-muted flex justify-between">
-                              <span>Total GST</span>
-                              <span>₹{previewInvoice.gst_total.toFixed(2)}</span>
-                            </div>
-                            <div className="t-border t-primary flex justify-between border-t pt-2 text-lg font-bold">
-                              <span>Grand Total</span>
-                              <span>₹{previewInvoice.grand_total.toFixed(2)}</span>
-                            </div>
-                          </div>
-                        </div>
-                      ) : (
-                        <div className="t-muted flex h-full min-h-80 flex-col items-center justify-center text-center">
-                          <Receipt className="mb-3 h-10 w-10 opacity-40" />
-                          <p className="t-primary text-sm font-semibold">Live Invoice Preview</p>
-                          <p className="mt-1 max-w-xs text-xs">
-                            Start selecting a customer, team member, and products on the left (or
-                            click{' '}
-                            <span className="font-semibold text-indigo-500">Load Sample Data</span>
-                            ) to preview and generate your bill.
-                          </p>
-                        </div>
-                      )}
-                    </div>
                   </div>
+
+                  {/* Right: Selected Tax Invoice */}
+                  {renderInvoiceSheet(
+                    activeInvoice ?? invoices[0] ?? null,
+                    'xl:col-span-7',
+                    'Select any bill on the left to view its Tax Invoice and download PDF.'
+                  )}
                 </div>
               )}
             </>
