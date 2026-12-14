@@ -113,9 +113,13 @@ export default function App() {
   const [pUnit, setPUnit] = useState('pcs');
   const [pPrice, setPPrice] = useState('');
   const [pGst, setPGst] = useState('18');
+  const [productQuery, setProductQuery] = useState('');
+  const [showAddProduct, setShowAddProduct] = useState(false);
 
   const [tName, setTName] = useState('');
   const [tRole, setTRole] = useState('Sales');
+  const [teamQuery, setTeamQuery] = useState('');
+  const [showAddTeam, setShowAddTeam] = useState(false);
 
   const [selectedCustomerId, setSelectedCustomerId] = useState('');
   const [selectedTeamId, setSelectedTeamId] = useState('');
@@ -173,6 +177,22 @@ export default function App() {
     );
   }, [customers, customerQuery]);
   const teamMap = useMemo(() => new Map(teamMembers.map((t) => [t.id, t])), [teamMembers]);
+
+  const filteredProducts = useMemo(() => {
+    const q = productQuery.trim().toLowerCase();
+    if (!q) return products;
+    return products.filter(
+      (p) => p.name.toLowerCase().includes(q) || p.unit.toLowerCase().includes(q)
+    );
+  }, [products, productQuery]);
+
+  const filteredTeam = useMemo(() => {
+    const q = teamQuery.trim().toLowerCase();
+    if (!q) return teamMembers;
+    return teamMembers.filter(
+      (t) => t.name.toLowerCase().includes(q) || t.role.toLowerCase().includes(q)
+    );
+  }, [teamMembers, teamQuery]);
 
   const totalRevenue = useMemo(
     () => invoices.reduce((sum, inv) => sum + inv.grand_total, 0),
@@ -267,6 +287,7 @@ export default function App() {
       setProducts((prev) => [created, ...prev]);
       setPName('');
       setPPrice('');
+      setShowAddProduct(false);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not add product');
     }
@@ -282,6 +303,7 @@ export default function App() {
       });
       setTeamMembers((prev) => [created, ...prev]);
       setTName('');
+      setShowAddTeam(false);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not add team member');
     }
@@ -866,93 +888,44 @@ export default function App() {
               )}
 
               {tab === 'products' && (
-                <div className="page-enter grid gap-6 lg:grid-cols-12">
-                  <form
-                    onSubmit={handleAddProduct}
-                    className="design-frame rounded-2xl p-6 lg:col-span-4"
-                  >
-                    <h3 className="t-primary mb-4 text-base font-semibold">Add New Product</h3>
-                    <div className="space-y-4">
-                      <div>
-                        <label className="t-muted mb-1.5 block text-xs font-medium">
-                          Product Name *
-                        </label>
+                <div className="page-enter space-y-5">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <h3 className="t-primary text-lg font-bold">
+                      Products ({filteredProducts.length})
+                    </h3>
+                    <div className="flex flex-wrap items-center gap-3">
+                      <div className="relative w-full sm:w-64">
+                        <Search className="t-muted pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
                         <input
-                          required
-                          value={pName}
-                          onChange={(e) => setPName(e.target.value)}
-                          placeholder="e.g. Industrial Lubricant Oil"
-                          className="design-input w-full rounded-xl px-3.5 py-2.5 text-sm"
-                        />
-                      </div>
-                      <div className="grid grid-cols-2 gap-3">
-                        <div>
-                          <label className="t-muted mb-1.5 block text-xs font-medium">
-                            Unit *
-                          </label>
-                          <select
-                            value={pUnit}
-                            onChange={(e) => setPUnit(e.target.value)}
-                            className="design-input w-full rounded-xl px-3 py-2.5 text-sm"
-                          >
-                            {UNITS.map((u) => (
-                              <option key={u} value={u}>
-                                {u}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-                        <div>
-                          <label className="t-muted mb-1.5 block text-xs font-medium">
-                            GST %
-                          </label>
-                          <input
-                            type="number"
-                            min="0"
-                            step="0.5"
-                            value={pGst}
-                            onChange={(e) => setPGst(e.target.value)}
-                            className="design-input w-full rounded-xl px-3.5 py-2.5 text-sm"
-                          />
-                        </div>
-                      </div>
-                      <div>
-                        <label className="t-muted mb-1.5 block text-xs font-medium">
-                          Rate per Unit (₹) *
-                        </label>
-                        <input
-                          required
-                          type="number"
-                          min="0"
-                          step="0.01"
-                          value={pPrice}
-                          onChange={(e) => setPPrice(e.target.value)}
-                          placeholder="e.g. 320"
-                          className="design-input w-full rounded-xl px-3.5 py-2.5 text-sm"
+                          value={productQuery}
+                          onChange={(e) => setProductQuery(e.target.value)}
+                          placeholder="Search"
+                          className="design-input w-full rounded-xl py-2 pr-3 pl-9 text-sm"
                         />
                       </div>
                       <button
-                        type="submit"
-                        className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-indigo-600/25 hover:bg-indigo-500"
+                        type="button"
+                        onClick={() => setShowAddProduct(true)}
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm shadow-indigo-600/25 hover:bg-indigo-500"
                       >
-                        <Plus className="h-4 w-4" /> Save Product
+                        <Plus className="h-4 w-4" /> New product
                       </button>
                     </div>
-                  </form>
+                  </div>
 
-                  <div className="design-frame overflow-hidden rounded-2xl lg:col-span-8">
-                    <div className="t-border border-b px-6 py-4">
-                      <h3 className="t-primary text-base font-semibold">
-                        Product Catalog ({products.length})
-                      </h3>
-                    </div>
-                    {products.length === 0 ? (
-                      <p className="t-muted p-6 text-sm">No products added yet.</p>
+                  <div className="design-frame overflow-hidden rounded-2xl">
+                    {filteredProducts.length === 0 ? (
+                      <p className="t-muted p-6 text-sm">
+                        {products.length === 0
+                          ? 'No products added yet. Click + New product to add one.'
+                          : 'No matching products found.'}
+                      </p>
                     ) : (
                       <div className="overflow-x-auto">
                         <table className="w-full text-left text-sm">
                           <thead className="t-muted text-xs uppercase">
                             <tr className="t-border border-b">
+                              <th className="px-6 py-3">#</th>
                               <th className="px-6 py-3">Product</th>
                               <th className="px-6 py-3">Unit</th>
                               <th className="px-6 py-3 text-right">Rate</th>
@@ -961,9 +934,14 @@ export default function App() {
                             </tr>
                           </thead>
                           <tbody>
-                            {products.map((p) => (
+                            {filteredProducts.map((p, idx) => (
                               <tr key={p.id} className="t-border border-b last:border-b-0">
-                                <td className="t-primary px-6 py-3.5 font-medium">{p.name}</td>
+                                <td className="t-muted px-6 py-3.5 text-xs font-semibold">
+                                  {idx + 1}
+                                </td>
+                                <td className="px-6 py-3.5 font-semibold text-indigo-500">
+                                  {p.name}
+                                </td>
                                 <td className="px-6 py-3.5">
                                   <span className="design-subtle t-muted rounded-md px-2 py-0.5 text-xs font-medium">
                                     {p.unit}
@@ -980,9 +958,9 @@ export default function App() {
                                         setProducts((prev) => prev.filter((x) => x.id !== p.id))
                                       )
                                     }
-                                    className="t-muted rounded-lg p-1.5 hover:bg-red-500/15 hover:text-red-500"
+                                    className="text-xs font-semibold text-red-500 hover:underline"
                                   >
-                                    <Trash2 className="h-4 w-4" />
+                                    Delete
                                   </button>
                                 </td>
                               </tr>
@@ -992,90 +970,240 @@ export default function App() {
                       </div>
                     )}
                   </div>
+
+                  {showAddProduct && (
+                    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
+                      <form
+                        onSubmit={handleAddProduct}
+                        className="design-frame w-full max-w-md rounded-2xl p-6 shadow-2xl"
+                      >
+                        <div className="mb-4 flex items-center justify-between">
+                          <h3 className="t-primary text-base font-bold">New Product</h3>
+                          <button
+                            type="button"
+                            onClick={() => setShowAddProduct(false)}
+                            className="t-muted rounded-lg p-1 hover:bg-white/10"
+                          >
+                            <X className="h-4 w-4" />
+                          </button>
+                        </div>
+                        <div className="space-y-4">
+                          <div>
+                            <label className="t-muted mb-1.5 block text-xs font-medium">
+                              Product Name *
+                            </label>
+                            <input
+                              required
+                              autoFocus
+                              value={pName}
+                              onChange={(e) => setPName(e.target.value)}
+                              placeholder="e.g. Industrial Lubricant Oil"
+                              className="design-input w-full rounded-xl px-3.5 py-2.5 text-sm"
+                            />
+                          </div>
+                          <div className="grid grid-cols-2 gap-3">
+                            <div>
+                              <label className="t-muted mb-1.5 block text-xs font-medium">
+                                Unit *
+                              </label>
+                              <select
+                                value={pUnit}
+                                onChange={(e) => setPUnit(e.target.value)}
+                                className="design-input w-full rounded-xl px-3 py-2.5 text-sm"
+                              >
+                                {UNITS.map((u) => (
+                                  <option key={u} value={u}>
+                                    {u}
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
+                            <div>
+                              <label className="t-muted mb-1.5 block text-xs font-medium">
+                                GST %
+                              </label>
+                              <input
+                                type="number"
+                                min="0"
+                                step="0.5"
+                                value={pGst}
+                                onChange={(e) => setPGst(e.target.value)}
+                                className="design-input w-full rounded-xl px-3.5 py-2.5 text-sm"
+                              />
+                            </div>
+                          </div>
+                          <div>
+                            <label className="t-muted mb-1.5 block text-xs font-medium">
+                              Rate per Unit (₹) *
+                            </label>
+                            <input
+                              required
+                              type="number"
+                              min="0"
+                              step="0.01"
+                              value={pPrice}
+                              onChange={(e) => setPPrice(e.target.value)}
+                              placeholder="e.g. 320"
+                              className="design-input w-full rounded-xl px-3.5 py-2.5 text-sm"
+                            />
+                          </div>
+                          <div className="flex justify-end gap-2 pt-2">
+                            <button
+                              type="button"
+                              onClick={() => setShowAddProduct(false)}
+                              className="design-subtle t-primary rounded-xl px-4 py-2 text-sm font-semibold"
+                            >
+                              Cancel
+                            </button>
+                            <button
+                              type="submit"
+                              className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-500"
+                            >
+                              <Plus className="h-4 w-4" /> Save Product
+                            </button>
+                          </div>
+                        </div>
+                      </form>
+                    </div>
+                  )}
                 </div>
               )}
 
               {tab === 'team' && (
-                <div className="page-enter grid gap-6 lg:grid-cols-12">
-                  <form
-                    onSubmit={handleAddTeamMember}
-                    className="design-frame rounded-2xl p-6 lg:col-span-4"
-                  >
-                    <h3 className="t-primary mb-2 text-base font-semibold">Add Team Member</h3>
-                    <p className="t-muted mb-4 text-xs">
-                      Only team members added here appear in the invoice selector (free typing is
-                      disabled to prevent mistakes).
-                    </p>
-                    <div className="space-y-4">
-                      <div>
-                        <label className="t-muted mb-1.5 block text-xs font-medium">
-                          Member Name *
-                        </label>
+                <div className="page-enter space-y-5">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <h3 className="t-primary text-lg font-bold">
+                      Team Members ({filteredTeam.length})
+                    </h3>
+                    <div className="flex flex-wrap items-center gap-3">
+                      <div className="relative w-full sm:w-64">
+                        <Search className="t-muted pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
                         <input
-                          required
-                          value={tName}
-                          onChange={(e) => setTName(e.target.value)}
-                          placeholder="e.g. Rahul Shah"
-                          className="design-input w-full rounded-xl px-3.5 py-2.5 text-sm"
-                        />
-                      </div>
-                      <div>
-                        <label className="t-muted mb-1.5 block text-xs font-medium">Role</label>
-                        <input
-                          value={tRole}
-                          onChange={(e) => setTRole(e.target.value)}
-                          placeholder="e.g. Senior Sales"
-                          className="design-input w-full rounded-xl px-3.5 py-2.5 text-sm"
+                          value={teamQuery}
+                          onChange={(e) => setTeamQuery(e.target.value)}
+                          placeholder="Search"
+                          className="design-input w-full rounded-xl py-2 pr-3 pl-9 text-sm"
                         />
                       </div>
                       <button
-                        type="submit"
-                        className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-indigo-600/25 hover:bg-indigo-500"
+                        type="button"
+                        onClick={() => setShowAddTeam(true)}
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm shadow-indigo-600/25 hover:bg-indigo-500"
                       >
-                        <Plus className="h-4 w-4" /> Add Team Member
+                        <Plus className="h-4 w-4" /> New member
                       </button>
                     </div>
-                  </form>
+                  </div>
 
-                  <div className="design-frame overflow-hidden rounded-2xl lg:col-span-8">
-                    <div className="t-border border-b px-6 py-4">
-                      <h3 className="t-primary text-base font-semibold">
-                        Authorized Team Members ({teamMembers.length})
-                      </h3>
-                    </div>
-                    {teamMembers.length === 0 ? (
-                      <p className="t-muted p-6 text-sm">No team members added yet.</p>
+                  <div className="design-frame overflow-hidden rounded-2xl">
+                    {filteredTeam.length === 0 ? (
+                      <p className="t-muted p-6 text-sm">
+                        {teamMembers.length === 0
+                          ? 'No team members added yet. Click + New member to add staff.'
+                          : 'No matching team members found.'}
+                      </p>
                     ) : (
-                      <div>
-                        {teamMembers.map((t) => (
-                          <div
-                            key={t.id}
-                            className="t-border flex items-center justify-between border-b px-6 py-4 last:border-b-0"
-                          >
-                            <div className="flex items-center gap-3">
-                              <div className="flex h-9 w-9 items-center justify-center rounded-full border border-indigo-500/30 bg-indigo-500/15 text-xs font-bold text-indigo-500">
-                                {t.name.slice(0, 2).toUpperCase()}
-                              </div>
-                              <div>
-                                <p className="t-primary text-sm font-semibold">{t.name}</p>
-                                <p className="t-muted text-xs">{t.role}</p>
-                              </div>
-                            </div>
-                            <button
-                              onClick={() =>
-                                void deleteTeamMember(t.id).then(() =>
-                                  setTeamMembers((prev) => prev.filter((x) => x.id !== t.id))
-                                )
-                              }
-                              className="t-muted rounded-lg p-1.5 hover:bg-red-500/15 hover:text-red-500"
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </button>
-                          </div>
-                        ))}
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-left text-sm">
+                          <thead className="t-muted text-xs uppercase">
+                            <tr className="t-border border-b">
+                              <th className="px-6 py-3">#</th>
+                              <th className="px-6 py-3">Name</th>
+                              <th className="px-6 py-3">Role</th>
+                              <th className="px-6 py-3 text-right">Action</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {filteredTeam.map((t, idx) => (
+                              <tr key={t.id} className="t-border border-b last:border-b-0">
+                                <td className="t-muted px-6 py-3.5 text-xs font-semibold">
+                                  {idx + 1}
+                                </td>
+                                <td className="px-6 py-3.5 font-semibold text-indigo-500">
+                                  {t.name}
+                                </td>
+                                <td className="t-muted px-6 py-3.5">{t.role}</td>
+                                <td className="px-6 py-3.5 text-right">
+                                  <button
+                                    onClick={() =>
+                                      void deleteTeamMember(t.id).then(() =>
+                                        setTeamMembers((prev) => prev.filter((x) => x.id !== t.id))
+                                      )
+                                    }
+                                    className="text-xs font-semibold text-red-500 hover:underline"
+                                  >
+                                    Delete
+                                  </button>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
                       </div>
                     )}
                   </div>
+
+                  {showAddTeam && (
+                    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
+                      <form
+                        onSubmit={handleAddTeamMember}
+                        className="design-frame w-full max-w-md rounded-2xl p-6 shadow-2xl"
+                      >
+                        <div className="mb-4 flex items-center justify-between">
+                          <h3 className="t-primary text-base font-bold">New Team Member</h3>
+                          <button
+                            type="button"
+                            onClick={() => setShowAddTeam(false)}
+                            className="t-muted rounded-lg p-1 hover:bg-white/10"
+                          >
+                            <X className="h-4 w-4" />
+                          </button>
+                        </div>
+                        <p className="t-muted mb-4 text-xs">
+                          Only team members added here appear in the invoice selector (no free typing).
+                        </p>
+                        <div className="space-y-4">
+                          <div>
+                            <label className="t-muted mb-1.5 block text-xs font-medium">
+                              Member Name *
+                            </label>
+                            <input
+                              required
+                              autoFocus
+                              value={tName}
+                              onChange={(e) => setTName(e.target.value)}
+                              placeholder="e.g. Rahul Shah"
+                              className="design-input w-full rounded-xl px-3.5 py-2.5 text-sm"
+                            />
+                          </div>
+                          <div>
+                            <label className="t-muted mb-1.5 block text-xs font-medium">Role</label>
+                            <input
+                              value={tRole}
+                              onChange={(e) => setTRole(e.target.value)}
+                              placeholder="e.g. Senior Sales"
+                              className="design-input w-full rounded-xl px-3.5 py-2.5 text-sm"
+                            />
+                          </div>
+                          <div className="flex justify-end gap-2 pt-2">
+                            <button
+                              type="button"
+                              onClick={() => setShowAddTeam(false)}
+                              className="design-subtle t-primary rounded-xl px-4 py-2 text-sm font-semibold"
+                            >
+                              Cancel
+                            </button>
+                            <button
+                              type="submit"
+                              className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-500"
+                            >
+                              <Plus className="h-4 w-4" /> Add Team Member
+                            </button>
+                          </div>
+                        </div>
+                      </form>
+                    </div>
+                  )}
                 </div>
               )}
 
