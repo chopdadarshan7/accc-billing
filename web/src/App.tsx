@@ -57,6 +57,7 @@ export default function App() {
   const [products, setProducts] = useState<Product[]>([]);
   const [teamMembers, setTeamMembers] = useState<TeamMember[]>([]);
   const [invoices, setInvoices] = useState<Invoice[]>([]);
+  const [selectedBillId, setSelectedBillId] = useState<string | null>(null);
   const [printingId, setPrintingId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [seeding, setSeeding] = useState(false);
@@ -234,6 +235,7 @@ export default function App() {
         grand_total: draftSummary.grandTotal,
       });
       setInvoices((prev) => [created, ...prev]);
+      setSelectedBillId(created.id);
       setLines([{ productId: '', quantity: '1' }]);
       setTab('bills');
     } catch (err) {
@@ -1074,16 +1076,47 @@ export default function App() {
               )}
 
               {tab === 'bills' && (
-                <div className="page-enter grid gap-6 xl:grid-cols-12">
-                  {invoices.length === 0
-                    ? renderInvoiceSheet(
-                        null,
-                        'xl:col-span-12',
-                        'No bills generated yet. Create one in Create Invoice.'
-                      )
-                    : invoices.map((inv) =>
-                        renderInvoiceSheet(inv, 'xl:col-span-6', '')
-                      )}
+                <div className="page-enter space-y-6">
+                  {invoices.length > 0 && (
+                    <div className="no-print design-frame rounded-2xl p-4">
+                      <div className="mb-3 flex items-center justify-between">
+                        <h3 className="t-primary text-sm font-semibold">
+                          All Tax Invoices ({invoices.length}) — Click any bill to view
+                        </h3>
+                      </div>
+                      <div className="flex max-h-40 flex-wrap gap-2 overflow-y-auto">
+                        {invoices.map((inv) => {
+                          const active = (selectedBillId ?? invoices[0]?.id) === inv.id;
+                          return (
+                            <button
+                              key={inv.id}
+                              type="button"
+                              onClick={() => setSelectedBillId(inv.id)}
+                              className={`flex items-center gap-2.5 rounded-xl border px-3.5 py-2 text-left text-xs transition ${
+                                active
+                                  ? 'border-indigo-500 bg-indigo-600 text-white shadow-sm'
+                                  : 'design-subtle t-primary hover:border-indigo-500/50'
+                              }`}
+                            >
+                              <span className="font-bold">{inv.invoice_number}</span>
+                              <span className={active ? 'text-indigo-100' : 't-muted'}>
+                                {customerMap.get(inv.customer_id)?.name ?? 'Customer'}
+                              </span>
+                              <span className="font-semibold">
+                                ₹{inv.grand_total.toFixed(2)}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  {renderInvoiceSheet(
+                    invoices.find((i) => i.id === selectedBillId) ?? invoices[0] ?? null,
+                    'w-full',
+                    'No bills generated yet. Create one in Create Invoice.'
+                  )}
                 </div>
               )}
             </>
