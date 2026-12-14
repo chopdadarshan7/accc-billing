@@ -107,6 +107,7 @@ export default function App() {
   const [cGst, setCGst] = useState('');
   const [cAddress, setCAddress] = useState('');
   const [customerQuery, setCustomerQuery] = useState('');
+  const [showAddCustomer, setShowAddCustomer] = useState(false);
 
   const [pName, setPName] = useState('');
   const [pUnit, setPUnit] = useState('pcs');
@@ -245,6 +246,7 @@ export default function App() {
       setCName('');
       setCGst('');
       setCAddress('');
+      setShowAddCustomer(false);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not add customer');
     }
@@ -711,76 +713,36 @@ export default function App() {
           ) : (
             <>
               {tab === 'customers' && (
-                <div className="page-enter grid gap-6 lg:grid-cols-12">
-                  <form
-                    onSubmit={handleAddCustomer}
-                    className="design-frame rounded-2xl p-6 lg:col-span-4"
-                  >
-                    <h3 className="t-primary mb-4 text-base font-semibold">Add New Customer</h3>
-                    <div className="space-y-4">
-                      <div>
-                        <label className="t-muted mb-1.5 block text-xs font-medium">
-                          Customer Name *
-                        </label>
-                        <input
-                          required
-                          value={cName}
-                          onChange={(e) => setCName(e.target.value)}
-                          placeholder="e.g. Patel Enterprises"
-                          className="design-input w-full rounded-xl px-3.5 py-2.5 text-sm"
-                        />
-                      </div>
-                      <div>
-                        <label className="t-muted mb-1.5 block text-xs font-medium">
-                          GST Number
-                        </label>
-                        <input
-                          value={cGst}
-                          onChange={(e) => setCGst(e.target.value)}
-                          placeholder="e.g. 24AABCP1234F1Z5"
-                          className="design-input w-full rounded-xl px-3.5 py-2.5 text-sm uppercase"
-                        />
-                      </div>
-                      <div>
-                        <label className="t-muted mb-1.5 block text-xs font-medium">
-                          Address
-                        </label>
-                        <textarea
-                          rows={3}
-                          value={cAddress}
-                          onChange={(e) => setCAddress(e.target.value)}
-                          placeholder="Shop / Office address"
-                          className="design-input w-full rounded-xl px-3.5 py-2.5 text-sm"
-                        />
-                      </div>
-                      <button
-                        type="submit"
-                        className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-indigo-600/25 hover:bg-indigo-500"
-                      >
-                        <Plus className="h-4 w-4" /> Save Customer
-                      </button>
-                    </div>
-                  </form>
-
-                  <div className="design-frame overflow-hidden rounded-2xl lg:col-span-8">
-                    <div className="t-border flex flex-wrap items-center justify-between gap-3 border-b px-6 py-4">
-                      <h3 className="t-primary text-base font-semibold">
-                        Customer Directory ({filteredCustomers.length})
-                      </h3>
+                <div className="page-enter space-y-5">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <h3 className="t-primary text-lg font-bold">
+                      Customers ({filteredCustomers.length})
+                    </h3>
+                    <div className="flex flex-wrap items-center gap-3">
                       <div className="relative w-full sm:w-64">
                         <Search className="t-muted pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
                         <input
                           value={customerQuery}
                           onChange={(e) => setCustomerQuery(e.target.value)}
-                          placeholder="Search name, GSTIN, address..."
+                          placeholder="Search"
                           className="design-input w-full rounded-xl py-2 pr-3 pl-9 text-sm"
                         />
                       </div>
+                      <button
+                        type="button"
+                        onClick={() => setShowAddCustomer(true)}
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm shadow-indigo-600/25 hover:bg-indigo-500"
+                      >
+                        <Plus className="h-4 w-4" /> New customer
+                      </button>
                     </div>
+                  </div>
+
+                  <div className="design-frame overflow-hidden rounded-2xl">
                     {filteredCustomers.length === 0 ? (
                       <p className="t-muted p-6 text-sm">
                         {customers.length === 0
-                          ? 'No customers added yet. Add one on the left or click Load Sample Data.'
+                          ? 'No customers added yet. Click + New customer to add your first customer.'
                           : 'No matching customers found.'}
                       </p>
                     ) : (
@@ -788,6 +750,7 @@ export default function App() {
                         <table className="w-full text-left text-sm">
                           <thead className="t-muted text-xs uppercase">
                             <tr className="t-border border-b">
+                              <th className="px-6 py-3">#</th>
                               <th className="px-6 py-3">Name</th>
                               <th className="px-6 py-3">GSTIN</th>
                               <th className="px-6 py-3">Address</th>
@@ -795,9 +758,14 @@ export default function App() {
                             </tr>
                           </thead>
                           <tbody>
-                            {filteredCustomers.map((c) => (
+                            {filteredCustomers.map((c, idx) => (
                               <tr key={c.id} className="t-border border-b last:border-b-0">
-                                <td className="t-primary px-6 py-3.5 font-medium">{c.name}</td>
+                                <td className="t-muted px-6 py-3.5 text-xs font-semibold">
+                                  {idx + 1}
+                                </td>
+                                <td className="px-6 py-3.5 font-semibold text-indigo-500">
+                                  {c.name}
+                                </td>
                                 <td className="t-muted px-6 py-3.5 font-mono text-xs">
                                   {c.gst_number || '—'}
                                 </td>
@@ -809,9 +777,9 @@ export default function App() {
                                         setCustomers((prev) => prev.filter((x) => x.id !== c.id))
                                       )
                                     }
-                                    className="t-muted rounded-lg p-1.5 hover:bg-red-500/15 hover:text-red-500"
+                                    className="text-xs font-semibold text-red-500 hover:underline"
                                   >
-                                    <Trash2 className="h-4 w-4" />
+                                    Delete
                                   </button>
                                 </td>
                               </tr>
@@ -821,6 +789,79 @@ export default function App() {
                       </div>
                     )}
                   </div>
+
+                  {showAddCustomer && (
+                    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
+                      <form
+                        onSubmit={handleAddCustomer}
+                        className="design-frame w-full max-w-md rounded-2xl p-6 shadow-2xl"
+                      >
+                        <div className="mb-4 flex items-center justify-between">
+                          <h3 className="t-primary text-base font-bold">New Customer</h3>
+                          <button
+                            type="button"
+                            onClick={() => setShowAddCustomer(false)}
+                            className="t-muted rounded-lg p-1 hover:bg-white/10"
+                          >
+                            <X className="h-4 w-4" />
+                          </button>
+                        </div>
+                        <div className="space-y-4">
+                          <div>
+                            <label className="t-muted mb-1.5 block text-xs font-medium">
+                              Customer Name *
+                            </label>
+                            <input
+                              required
+                              autoFocus
+                              value={cName}
+                              onChange={(e) => setCName(e.target.value)}
+                              placeholder="e.g. Patel Enterprises"
+                              className="design-input w-full rounded-xl px-3.5 py-2.5 text-sm"
+                            />
+                          </div>
+                          <div>
+                            <label className="t-muted mb-1.5 block text-xs font-medium">
+                              GST Number
+                            </label>
+                            <input
+                              value={cGst}
+                              onChange={(e) => setCGst(e.target.value)}
+                              placeholder="e.g. 24AABCP1234F1Z5"
+                              className="design-input w-full rounded-xl px-3.5 py-2.5 text-sm uppercase"
+                            />
+                          </div>
+                          <div>
+                            <label className="t-muted mb-1.5 block text-xs font-medium">
+                              Address
+                            </label>
+                            <textarea
+                              rows={3}
+                              value={cAddress}
+                              onChange={(e) => setCAddress(e.target.value)}
+                              placeholder="Shop / Office address"
+                              className="design-input w-full rounded-xl px-3.5 py-2.5 text-sm"
+                            />
+                          </div>
+                          <div className="flex justify-end gap-2 pt-2">
+                            <button
+                              type="button"
+                              onClick={() => setShowAddCustomer(false)}
+                              className="design-subtle t-primary rounded-xl px-4 py-2 text-sm font-semibold"
+                            >
+                              Cancel
+                            </button>
+                            <button
+                              type="submit"
+                              className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-500"
+                            >
+                              <Plus className="h-4 w-4" /> Save Customer
+                            </button>
+                          </div>
+                        </div>
+                      </form>
+                    </div>
+                  )}
                 </div>
               )}
 
