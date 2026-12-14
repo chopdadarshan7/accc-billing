@@ -148,21 +148,6 @@ export default function App() {
     };
   }, [lines, productMap]);
 
-  const draftPreviewInvoice: Invoice | null = useMemo(() => {
-    if (!selectedCustomerId && !selectedTeamId && draftSummary.items.length === 0) return null;
-    return {
-      id: 'draft',
-      invoice_number: 'DRAFT-PREVIEW',
-      customer_id: selectedCustomerId,
-      team_member_id: selectedTeamId,
-      subtotal: draftSummary.subtotal,
-      gst_total: draftSummary.gstTotal,
-      grand_total: draftSummary.grandTotal,
-      created_at: new Date().toISOString(),
-      items: draftSummary.items,
-    };
-  }, [selectedCustomerId, selectedTeamId, draftSummary]);
-
   const handleLoadSample = async () => {
     try {
       setSeeding(true);
@@ -927,10 +912,10 @@ export default function App() {
 
               {tab === 'invoice' && (
                 <div className="page-enter grid gap-6 xl:grid-cols-12">
-                  {/* Left: Invoice Builder */}
+                  {/* Build New Bill (Full Width) */}
                   <form
                     onSubmit={handleGenerateBill}
-                    className="no-print design-frame space-y-5 rounded-2xl p-6 xl:col-span-6"
+                    className="no-print design-frame space-y-5 rounded-2xl p-6 xl:col-span-12"
                   >
                     <div className="flex items-center justify-between">
                       <h3 className="t-primary text-base font-semibold">Build New Bill</h3>
@@ -1100,13 +1085,6 @@ export default function App() {
                       <FileText className="h-4 w-4" /> Generate &amp; Save Bill
                     </button>
                   </form>
-
-                  {/* Right: Live Draft Preview */}
-                  {renderInvoiceSheet(
-                    draftPreviewInvoice,
-                    'xl:col-span-6',
-                    'Select a customer, team member, and products on the left to preview your new bill.'
-                  )}
                 </div>
               )}
 
