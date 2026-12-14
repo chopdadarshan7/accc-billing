@@ -14,7 +14,7 @@ import {
   View,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { isSupabaseConfigured, supabase } from './src/lib/supabase';
+import { supabase } from './src/lib/supabase';
 import type { Customer, Invoice, InvoiceItem, Product, TeamMember } from './src/types';
 
 type Tab = 'invoice' | 'customers' | 'products' | 'team';
@@ -417,35 +417,6 @@ export default function App() {
               {isDark ? '☀ Light' : '☾ Dark'}
             </Text>
           </TouchableOpacity>
-
-          <View
-            style={[
-              styles.statusPill,
-              {
-                backgroundColor: isSupabaseConfigured
-                  ? 'rgba(16,185,129,0.16)'
-                  : 'rgba(245,158,11,0.16)',
-                borderColor: isSupabaseConfigured
-                  ? 'rgba(16,185,129,0.4)'
-                  : 'rgba(245,158,11,0.4)',
-              },
-            ]}
-          >
-            <View
-              style={[
-                styles.dot,
-                { backgroundColor: isSupabaseConfigured ? '#10b981' : '#f59e0b' },
-              ]}
-            />
-            <Text
-              style={[
-                styles.statusText,
-                { color: isSupabaseConfigured ? '#10b981' : '#f59e0b' },
-              ]}
-            >
-              {isSupabaseConfigured ? 'Supabase' : 'Local'}
-            </Text>
-          </View>
         </View>
       </View>
 

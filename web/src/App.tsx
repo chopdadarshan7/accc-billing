@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  Database,
   FileText,
   IndianRupee,
   Menu,
@@ -16,7 +15,6 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { isSupabaseConfigured } from './lib/supabase';
 import {
   addCustomer,
   addProduct,
@@ -424,26 +422,6 @@ export default function App() {
                 </>
               )}
             </button>
-
-            <span
-              className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium ${
-                isSupabaseConfigured
-                  ? isDark
-                    ? 'bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-500/30'
-                    : 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200'
-                  : isDark
-                    ? 'bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/30'
-                    : 'bg-amber-50 text-amber-800 ring-1 ring-amber-200'
-              }`}
-            >
-              <span
-                className={`h-1.5 w-1.5 rounded-full ${
-                  isSupabaseConfigured ? 'bg-emerald-500' : 'bg-amber-500'
-                }`}
-              />
-              <Database className="h-3.5 w-3.5" />
-              {isSupabaseConfigured ? 'Supabase Connected' : 'Local Storage'}
-            </span>
           </div>
         </header>
 
