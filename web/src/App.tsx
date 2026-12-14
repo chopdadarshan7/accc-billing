@@ -77,7 +77,9 @@ export default function App() {
   const [theme, setTheme] = useState<Theme>(() =>
     localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'
   );
-  const [tab, setTab] = useState<Tab>('invoice');
+  const [tab, setTab] = useState<Tab>(() =>
+    localStorage.getItem(TOUR_DONE_KEY) ? 'invoice' : TOUR_STEPS[0].tab
+  );
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
